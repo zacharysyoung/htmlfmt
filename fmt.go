@@ -1,77 +1,17 @@
-package main
+package htmlfmt
 
 import (
 	"bytes"
-	"flag"
 	"fmt"
 	"io"
-	"log"
-	"os"
 	"slices"
 	"strings"
 
 	"golang.org/x/net/html"
 )
 
-var (
-	wFlag = flag.Bool("w", false, "write formatted HTML back to input file(s)")
-	exit  = 0
-)
-
-func usage() {
-	fmt.Fprintf(os.Stderr, "usage: htmlfmt [[-w] file...]\nMultiple files assumes -w.\n")
-	flag.PrintDefaults()
-	os.Exit(2)
-}
-
-func main() {
-	log.SetPrefix("htmlfmt: ")
-	log.SetFlags(0)
-	flag.Usage = usage
-	flag.Parse()
-
-	switch flag.NArg() {
-	case 0:
-		if *wFlag {
-			log.Fatal("-w flag cannot be used without input file(s)")
-		}
-		convert(os.Stdin, "")
-	case 1:
-		path := flag.Arg(0)
-		f, err := os.Open(path)
-		if err != nil {
-			log.Print(err)
-			exit = 1
-			break
-		}
-		convert(f, path)
-	default:
-		*wFlag = true
-		for _, path := range flag.Args() {
-			f, err := os.Open(path)
-			if err != nil {
-				log.Print(err)
-				exit = 1
-			}
-			convert(f, path)
-		}
-	}
-
-	os.Exit(exit)
-}
-
-func convert(r io.Reader, path string) {
-	out := htmlFmt(r)
-	switch *wFlag {
-	case true:
-		if err := os.WriteFile(path, out, 0666); err != nil {
-			log.Print(err)
-			exit = 1
-			return
-		}
-	default:
-		os.Stdout.Write(out)
-	}
+func Format(r io.Reader, w io.Writer) (int, error) {
+	return w.Write(htmlFmt(r))
 }
 
 func htmlFmt(r io.Reader) []byte {
